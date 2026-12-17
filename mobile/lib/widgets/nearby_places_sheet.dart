@@ -29,9 +29,9 @@ class NearbyCategoryPickerSheet extends StatelessWidget {
       const SizedBox(height: 4),
       Text(
         'Which places do you want to see?',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: const Color(0xFF54657A),
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: const Color(0xFF54657A)),
       ),
       const SizedBox(height: 12),
     ];
@@ -96,6 +96,7 @@ class NearbyPlacesSheet extends StatelessWidget {
   static const List<NearbyCategory> _displayOrder = <NearbyCategory>[
     NearbyCategory.police,
     NearbyCategory.hospital,
+    NearbyCategory.pharmacy,
     NearbyCategory.metro,
     NearbyCategory.bus,
   ];
@@ -120,7 +121,8 @@ class NearbyPlacesSheet extends StatelessWidget {
   List<NearbyPlace> _placesFor(NearbyAnchor anchor) =>
       places
           .where((NearbyPlace place) => place.anchor == anchor)
-          .toList(growable: false)..sort(
+          .toList(growable: false)
+        ..sort(
           (NearbyPlace a, NearbyPlace b) =>
               a.distanceMeters.compareTo(b.distanceMeters),
         );
@@ -147,8 +149,7 @@ class NearbyPlacesSheet extends StatelessWidget {
     } else if (_grouped) {
       // A badge fetch sets one anchor only; render the requested section(s)
       // and never the empty placeholder for the anchor nobody asked about.
-      final Map<NearbyAnchor, String> sectionTitles =
-          <NearbyAnchor, String>{
+      final Map<NearbyAnchor, String> sectionTitles = <NearbyAnchor, String>{
         NearbyAnchor.routeStart: 'Places around your start point',
         NearbyAnchor.routeEnd: 'Places around your destination',
       };
@@ -160,11 +161,7 @@ class NearbyPlacesSheet extends StatelessWidget {
       }
     } else {
       children.add(
-        _buildPlacesForAnchor(
-          context,
-          places,
-          bifurcate: _bifurcateByCategory,
-        ),
+        _buildPlacesForAnchor(context, places, bifurcate: _bifurcateByCategory),
       );
     }
 
@@ -241,7 +238,10 @@ class NearbyPlacesSheet extends StatelessWidget {
       );
       children.add(_buildSectionList(context, bucket));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
   }
 
   Widget _buildSectionList(
@@ -255,16 +255,20 @@ class NearbyPlacesSheet extends StatelessWidget {
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (BuildContext context, int index) {
         final NearbyPlace place = anchorPlaces[index];
+        final List<String> details = <String>[
+          _distanceLabel(place.distanceMeters),
+          if (place.address != null) place.address!,
+          if (place.category == NearbyCategory.pharmacy)
+            '${place.pharmacyStatusLabelAt(DateTime.now())}'
+                '${place.openingHours == null ? '' : ' · ${place.openingHours}'}',
+        ];
         return ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
           leading: Icon(_iconFor(place.category)),
           title: Text(place.name),
-          subtitle: Text(
-            '${_distanceLabel(place.distanceMeters)}'
-            '${place.address == null ? '' : '\n${place.address}'}',
-          ),
-          isThreeLine: place.address != null,
+          subtitle: Text(details.join('\n')),
+          isThreeLine: details.length > 1,
           trailing: const Icon(Icons.directions_walk_rounded),
           onTap: () => onPlaceSelected(place),
         );
@@ -282,6 +286,8 @@ class NearbyPlacesSheet extends StatelessWidget {
         return Icons.near_me_rounded;
       case NearbyCategory.hospital:
         return Icons.local_hospital_rounded;
+      case NearbyCategory.pharmacy:
+        return Icons.medical_services_rounded;
       case NearbyCategory.police:
         return Icons.local_police_rounded;
       case NearbyCategory.metro:
