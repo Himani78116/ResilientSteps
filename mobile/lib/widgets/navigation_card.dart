@@ -1241,6 +1241,8 @@ class NearbyCategoryChip extends StatelessWidget {
         icon = Icons.local_hospital_rounded;
       case NearbyCategory.pharmacy:
         icon = Icons.medical_services_rounded;
+      case NearbyCategory.toilets:
+        icon = Icons.wc_rounded;
       case NearbyCategory.police:
         icon = Icons.local_police_rounded;
       case NearbyCategory.metro:

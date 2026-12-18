@@ -407,6 +407,8 @@ class MapLayersBuilder {
         return Icons.local_hospital_rounded;
       case NearbyCategory.pharmacy:
         return Icons.medical_services_rounded;
+      case NearbyCategory.toilets:
+        return Icons.wc_rounded;
       case NearbyCategory.police:
         return Icons.local_police_rounded;
       case NearbyCategory.metro:

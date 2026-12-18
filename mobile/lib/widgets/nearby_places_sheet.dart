@@ -49,9 +49,7 @@ class NearbyCategoryPickerSheet extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: <Widget>[
-            // Only the four concrete facility types: the fetch-everything
-            // "Nearby" entry point was removed from both the HUD and this
-            // picker, so badge taps are categorically explicit.
+            // Badge taps select one concrete facility category.
             for (final NearbyCategory category in NearbyCategory.values)
               if (category != NearbyCategory.all)
                 NearbyCategoryChip(
@@ -97,6 +95,7 @@ class NearbyPlacesSheet extends StatelessWidget {
     NearbyCategory.police,
     NearbyCategory.hospital,
     NearbyCategory.pharmacy,
+    NearbyCategory.toilets,
     NearbyCategory.metro,
     NearbyCategory.bus,
   ];
@@ -138,6 +137,21 @@ class NearbyPlacesSheet extends StatelessWidget {
       ),
       const SizedBox(height: 8),
     ];
+
+    if (category == NearbyCategory.toilets) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Map-listed locations; hours, fees, and accessibility details '
+            'may be missing or out of date.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: const Color(0xFF54657A)),
+          ),
+        ),
+      );
+    }
 
     if (places.isEmpty) {
       children.add(
@@ -261,6 +275,14 @@ class NearbyPlacesSheet extends StatelessWidget {
           if (place.category == NearbyCategory.pharmacy)
             '${place.pharmacyStatusLabelAt(DateTime.now())}'
                 '${place.openingHours == null ? '' : ' · ${place.openingHours}'}',
+          if (place.category == NearbyCategory.toilets &&
+              place.openingHours != null)
+            'Hours: ${place.openingHours}',
+          if (place.category == NearbyCategory.toilets && place.fee != null)
+            'Fee: ${place.fee}',
+          if (place.category == NearbyCategory.toilets &&
+              place.wheelchair != null)
+            'Wheelchair: ${place.wheelchair}',
         ];
         return ListTile(
           contentPadding: EdgeInsets.zero,
@@ -288,6 +310,8 @@ class NearbyPlacesSheet extends StatelessWidget {
         return Icons.local_hospital_rounded;
       case NearbyCategory.pharmacy:
         return Icons.medical_services_rounded;
+      case NearbyCategory.toilets:
+        return Icons.wc_rounded;
       case NearbyCategory.police:
         return Icons.local_police_rounded;
       case NearbyCategory.metro:

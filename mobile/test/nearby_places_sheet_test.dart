@@ -10,6 +10,8 @@ NearbyPlace _place(
   required NearbyAnchor? anchor,
   int distance = 100,
   String? openingHours,
+  String? fee,
+  String? wheelchair,
 }) {
   return NearbyPlace(
     id: id,
@@ -20,6 +22,8 @@ NearbyPlace _place(
     distanceMeters: distance,
     anchor: anchor,
     openingHours: openingHours,
+    fee: fee,
+    wheelchair: wheelchair,
   );
 }
 
@@ -32,6 +36,40 @@ Future<void> _pump(WidgetTester tester, Widget sheet) async {
 }
 
 void main() {
+  testWidgets('public toilet results show mapped amenity details', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      NearbyPlacesSheet(
+        category: NearbyCategory.toilets,
+        places: <NearbyPlace>[
+          _place(
+            'toilet-1',
+            category: NearbyCategory.toilets,
+            anchor: null,
+            openingHours: 'Mo-Su 06:00-22:00',
+            fee: 'yes',
+            wheelchair: 'yes',
+          ),
+        ],
+        onPlaceSelected: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Map-listed locations; hours, fees, and accessibility details '
+        'may be missing or out of date.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Hours: Mo-Su 06:00-22:00'), findsOneWidget);
+    expect(find.textContaining('Fee: yes'), findsOneWidget);
+    expect(find.textContaining('Wheelchair: yes'), findsOneWidget);
+  });
+
   testWidgets('pharmacy results show current opening status and listed hours', (
     WidgetTester tester,
   ) async {

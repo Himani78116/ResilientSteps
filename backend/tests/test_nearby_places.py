@@ -39,6 +39,30 @@ class NearbyPlacesTests(unittest.TestCase):
             nearby_places_service._classify_tags({"shop": "chemist"}),
             "pharmacy",
         )
+        self.assertEqual(
+            nearby_places_service._classify_tags({"amenity": "toilets"}),
+            "toilets",
+        )
+        toilet = nearby_places_service._place_from_nominatim(
+            {
+                "place_id": 321,
+                "lat": "18.52",
+                "lon": "73.85",
+                "display_name": "Public Toilet, Pune",
+                "extratags": {
+                    "opening_hours": "Mo-Su 06:00-22:00",
+                    "fee": "yes",
+                    "wheelchair": "yes",
+                },
+            },
+            category="toilets",
+            lat=18.52,
+            lon=73.85,
+        )
+        self.assertIsNotNone(toilet)
+        self.assertEqual(toilet["opening_hours"], "Mo-Su 06:00-22:00")
+        self.assertEqual(toilet["fee"], "yes")
+        self.assertEqual(toilet["wheelchair"], "yes")
 
     async def _response(self, *args, **kwargs):
         return httpx.Response(
@@ -239,6 +263,18 @@ class NearbyPlacesTests(unittest.TestCase):
                     "opening_hours": "Mo-Su 00:00-24:00",
                 },
             ),
+            self._element(
+                204,
+                18.561,
+                73.891,
+                {
+                    "amenity": "toilets",
+                    "name": "Public Toilet",
+                    "opening_hours": "Mo-Su 06:00-22:00",
+                    "fee": "yes",
+                    "wheelchair": "yes",
+                },
+            ),
         ]
         client = AsyncMock()
 
@@ -275,6 +311,7 @@ class NearbyPlacesTests(unittest.TestCase):
             {
                 "hospital": nearby_places_service.ALL_RESULTS_PER_CATEGORY,
                 "pharmacy": 1,
+                "toilets": 1,
                 "police": 1,
                 "metro": 1,
                 "bus": 1,
@@ -285,12 +322,17 @@ class NearbyPlacesTests(unittest.TestCase):
         self.assertNotIn("Hospital 1", names)
         pharmacy = next(place for place in places if place["category"] == "pharmacy")
         self.assertEqual(pharmacy["opening_hours"], "Mo-Su 00:00-24:00")
+        toilet = next(place for place in places if place["category"] == "toilets")
+        self.assertEqual(toilet["opening_hours"], "Mo-Su 06:00-22:00")
+        self.assertEqual(toilet["fee"], "yes")
+        self.assertEqual(toilet["wheelchair"], "yes")
         # The combined query mentions every category filter.
         sent_query = client.get.await_args_list[0].kwargs["params"]["data"]
         for query_fragment in (
             'nwr["amenity"="hospital"]',
             'nwr["amenity"="pharmacy"]',
             'nwr["shop"="chemist"]',
+            'nwr["amenity"="toilets"]',
             'nwr["amenity"="police"]',
             'nwr["railway"="subway_entrance"]',
             'nwr["highway"="bus_stop"]',
@@ -323,6 +365,8 @@ class NearbyPlacesTests(unittest.TestCase):
             nominatim_response(1, "Alpha Hospital"),
             # pharmacy: success
             nominatim_response(3, "Night Pharmacy"),
+            # toilets: fails
+            httpx.HTTPError("Nominatim throttled"),
             # police: fails
             httpx.HTTPError("Nominatim throttled"),
             # metro: success

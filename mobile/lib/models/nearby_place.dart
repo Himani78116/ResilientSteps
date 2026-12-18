@@ -4,6 +4,7 @@ enum NearbyCategory {
   all('all', 'Nearby places', 'Nearby', 'near_me'),
   hospital('hospital', 'Hospitals near me', 'Hospital', 'local_hospital'),
   pharmacy('pharmacy', 'Medical shops', 'Medical shop', 'medical_services'),
+  toilets('toilets', 'Public toilets', 'Public toilet', 'wc'),
   police('police', 'Police stations', 'Police station', 'local_police'),
   metro('metro', 'Metro stations', 'Metro station', 'subway'),
   bus('bus', 'Bus stands', 'Bus stand', 'directions_bus');
@@ -45,6 +46,8 @@ class NearbyPlace {
     this.anchor,
     this.address,
     this.openingHours,
+    this.fee,
+    this.wheelchair,
   });
 
   final String id;
@@ -56,6 +59,8 @@ class NearbyPlace {
   final NearbyAnchor? anchor;
   final String? address;
   final String? openingHours;
+  final String? fee;
+  final String? wheelchair;
 
   LatLng get point => LatLng(latitude, longitude);
 
@@ -128,6 +133,8 @@ class NearbyPlace {
       distanceMeters: number(json['distance_m']).round(),
       address: json['address']?.toString(),
       openingHours: json['opening_hours']?.toString(),
+      fee: json['fee']?.toString(),
+      wheelchair: json['wheelchair']?.toString(),
     );
   }
 
@@ -141,6 +148,8 @@ class NearbyPlace {
     anchor: anchor,
     address: address,
     openingHours: openingHours,
+    fee: fee,
+    wheelchair: wheelchair,
   );
 }
 

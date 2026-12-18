@@ -25,6 +25,8 @@ http.Response _placesResponse(List<Map<String, dynamic>> places) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test(
     'pharmacy availability handles daytime, overnight, and unknown hours',
     () {
@@ -62,6 +64,46 @@ void main() {
       expect(
         pharmacy(null).pharmacyStatusLabelAt(DateTime(2026, 12, 16, 11)),
         'Hours unknown',
+      );
+    },
+  );
+
+  test(
+    'findNearby includes bundled toilets with latitude and longitude',
+    () async {
+      final MockClient client = MockClient((http.Request request) async {
+        return _placesResponse(<Map<String, dynamic>>[]);
+      });
+      final NearbyPlacesService service = NearbyPlacesService(
+        client: client,
+        apiBaseUrl: 'http://mock-api',
+      );
+
+      final List<NearbyPlace> places = await service.findNearby(
+        latitude: 18.5695157,
+        longitude: 73.8748517,
+        category: NearbyCategory.toilets,
+        radiusMeters: 100,
+      );
+      final NearbyPlace toilet = places.singleWhere(
+        (NearbyPlace place) => place.id == 'toilet-kml/1',
+      );
+
+      expect(toilet.latitude, closeTo(18.5695157, 0.000001));
+      expect(toilet.longitude, closeTo(73.8748517, 0.000001));
+      expect(toilet.category, NearbyCategory.toilets);
+
+      final List<NearbyPlace> outsideRadius = await service.findNearby(
+        latitude: 18.5695157,
+        longitude: 73.90,
+        category: NearbyCategory.toilets,
+        radiusMeters: 100,
+      );
+      expect(
+        outsideRadius.where(
+          (NearbyPlace place) => place.id.startsWith('toilet-kml/'),
+        ),
+        isEmpty,
       );
     },
   );

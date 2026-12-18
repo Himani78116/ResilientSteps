@@ -35,6 +35,7 @@ CATEGORY_FILTERS: dict[str, tuple[str, ...]] = {
         'nwr["healthcare"="pharmacy"]',
         'nwr["shop"="chemist"]',
     ),
+    "toilets": ('nwr["amenity"="toilets"]',),
     "police": ('nwr["amenity"="police"]',),
     "metro": (
         'nwr["railway"="station"]["station"="subway"]',
@@ -50,6 +51,7 @@ CATEGORY_FILTERS: dict[str, tuple[str, ...]] = {
 NOMINATIM_QUERIES: dict[str, str] = {
     "hospital": "hospital",
     "pharmacy": "pharmacy",
+    "toilets": "public toilets",
     "police": "police station",
     "metro": "metro station",
     "bus": "bus stop",
@@ -107,6 +109,7 @@ def _name(tags: dict[str, Any], category: str) -> str:
     return {
         "hospital": "Unnamed hospital",
         "pharmacy": "Unnamed pharmacy",
+        "toilets": "Public toilet",
         "police": "Unnamed police station",
         "metro": "Unnamed metro station",
         "bus": "Unnamed bus stop",
@@ -133,6 +136,8 @@ def _classify_tags(tags: dict[str, Any]) -> str | None:
         or str(tags.get("shop", "")) == "chemist"
     ):
         return "pharmacy"
+    if amenity == "toilets":
+        return "toilets"
     if amenity == "police":
         return "police"
     railway = str(tags.get("railway", ""))
@@ -200,7 +205,7 @@ def _place_from_nominatim(
         "address": display_name or None,
         "distance_m": round(_distance_meters(lat, lon, place_lat, place_lon)),
     }
-    if category == "pharmacy":
+    if category in ("pharmacy", "toilets"):
         extratags = item.get("extratags")
         opening_hours = (
             extratags.get("opening_hours")
@@ -212,6 +217,10 @@ def _place_from_nominatim(
             if isinstance(opening_hours, str) and opening_hours.strip()
             else None
         )
+        if category == "toilets":
+            for tag in ("fee", "wheelchair"):
+                value = extratags.get(tag) if isinstance(extratags, dict) else None
+                place[tag] = value.strip() if isinstance(value, str) and value.strip() else None
     return place
 
 
@@ -401,9 +410,22 @@ async def find_nearby_places(
                             if isinstance(tags.get("opening_hours"), str)
                             and tags.get("opening_hours").strip()
                             else None
-                        )
+                        ),
+                        **(
+                            {
+                                tag: (
+                                    tags.get(tag).strip()
+                                    if isinstance(tags.get(tag), str)
+                                    and tags.get(tag).strip()
+                                    else None
+                                )
+                                for tag in ("fee", "wheelchair")
+                            }
+                            if place_category == "toilets"
+                            else {}
+                        ),
                     }
-                    if place_category == "pharmacy"
+                    if place_category in ("pharmacy", "toilets")
                     else {}
                 ),
             }
